@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Emotion Analyzer - Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .input-section {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .clear-btn {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .clear-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .result-header {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .emotion-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .emotion-card h3 {
+            font-size: 2em;
+            margin-bottom: 10px;
+            text-transform: capitalize;
+        }
+
+        .emotion-card .confidence {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .mood-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            margin-bottom: 20px;
+        }
+
+        .mood-card h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+
+        .mood-card p {
+            font-size: 1.5em;
+            color: #333;
+            text-transform: capitalize;
+        }
+
+        .all-emotions {
+            margin-top: 20px;
+        }
+
+        .all-emotions h4 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .emotion-bar {
+            margin-bottom: 15px;
+        }
+
+        .emotion-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .emotion-label span:first-child {
+            text-transform: capitalize;
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            height: 25px;
+            background: #e0e0e0;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #c33;
+        }
+
+        .examples {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .examples h4 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .example-btn {
+            display: inline-block;
+            margin: 5px;
+            padding: 8px 15px;
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .example-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎭 Text Emotion Analyzer</h1>
+            <p>Analyze emotions from text using AI</p>
+        </div>
+
+        <div class="card">
+            <div class="input-section">
+                <label for="textInput">Enter your text:</label>
+                <textarea 
+                    id="textInput" 
+                    placeholder="Type or paste your text here... (e.g., 'I am so happy today!' or 'I feel really sad and alone.')">
+                </textarea>
+            </div>
+
+            <div class="button-group">
+                <button class="analyze-btn" onclick="analyzeText()">
+                    🔍 Analyze Emotion
+                </button>
+                <button class="clear-btn" onclick="clearAll()">
+                    🗑️ Clear
+                </button>
+            </div>
+
+            <div class="examples">
+                <h4>Try these examples:</h4>
+                <button class="example-btn" onclick="setExample(0)">😊 Happy</button>
+                <button class="example-btn" onclick="setExample(1)">😢 Sad</button>
+                <button class="example-btn" onclick="setExample(2)">😠 Angry</button>
+                <button class="example-btn" onclick="setExample(3)">😨 Fearful</button>
+                <button class="example-btn" onclick="setExample(4)">😲 Surprised</button>
+            </div>
+        </div>
+
+        <div id="loadingDiv" class="card loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>Analyzing emotion...</p>
+        </div>
+
+        <div id="resultsDiv" class="card results">
+            <h2 class="result-header">Analysis Results</h2>
+            
+            <div class="emotion-card">
+                <h3 id="dominantEmotion">Joy</h3>
+                <p class="confidence">Confidence: <span id="confidence">95.2%</span></p>
+            </div>
+
+            <div class="mood-card">
+                <h4>🎵 Recommended Music Mood</h4>
+                <p id="musicMood">Happy</p>
+            </div>
+
+            <div class="all-emotions">
+                <h4>Detailed Emotion Breakdown:</h4>
+                <div id="emotionBars"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+
+        const examples = [
+            "I am so happy and excited about this! Everything is going perfectly!",
+            "I feel really sad and lonely today. Nothing seems to make me feel better.",
+            "This is absolutely frustrating! I can't believe this is happening!",
+            "I'm really scared and anxious about what might happen next.",
+            "Wow! I did not expect that at all! What an amazing surprise!"
+        ];
+
+        function setExample(index) {
+            document.getElementById('textInput').value = examples[index];
+        }
+
+        function clearAll() {
+            document.getElementById('textInput').value = '';
+            document.getElementById('resultsDiv').classList.remove('show');
+        }
+
+        async function analyzeText() {
+            const text = document.getElementById('textInput').value.trim();
+            
+            if (!text) {
+                alert('Please enter some text to analyze!');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loadingDiv').style.display = 'block';
+            document.getElementById('resultsDiv').classList.remove('show');
+
+            try {
+                const response = await fetch(`${API_URL}/analyze`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                if (!response.ok) {
+                    throw new Error('API request failed');
+                }
+
+                const result = await response.json();
+                displayResults(result.data);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loadingDiv').innerHTML = `
+                    <div class="error">
+                        <strong>Error:</strong> Could not connect to the API. 
+                        Make sure the server is running on ${API_URL}
+                    </div>
+                `;
+            }
+        }
+
+        function displayResults(data) {
+            // Hide loading
+            document.getElementById('loadingDiv').style.display = 'none';
+
+            // Show results
+            document.getElementById('resultsDiv').classList.add('show');
+
+            // Display dominant emotion
+            document.getElementById('dominantEmotion').textContent = 
+                data.dominant_emotion.charAt(0).toUpperCase() + data.dominant_emotion.slice(1);
+            
+            document.getElementById('confidence').textContent = 
+                (data.confidence * 100).toFixed(1) + '%';
+
+            // Display music mood
+            document.getElementById('musicMood').textContent = 
+                data.music_mood.charAt(0).toUpperCase() + data.music_mood.slice(1);
+
+            // Display all emotions
+            const emotionBarsDiv = document.getElementById('emotionBars');
+            emotionBarsDiv.innerHTML = '';
+
+            // Sort emotions by score
+            const sortedEmotions = Object.entries(data.all_emotions)
+                .sort((a, b) => b[1] - a[1]);
+
+            sortedEmotions.forEach(([emotion, score]) => {
+                const percentage = (score * 100).toFixed(1);
+                const barHTML = `
+                    <div class="emotion-bar">
+                        <div class="emotion-label">
+                            <span>${emotion}</span>
+                            <span>${percentage}%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${percentage}%">
+                                ${percentage}%
+                            </div>
+                        </div>
+                    </div>
+                `;
+                emotionBarsDiv.innerHTML += barHTML;
+            });
+        }
+
+        // Allow Enter key to submit (with Shift+Enter for new line)
+        document.getElementById('textInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                analyzeText();
+            }
+        });
+    </script>
+</body>
+</html>
